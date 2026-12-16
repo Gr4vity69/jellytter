@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { hoyISO, uid, useEstado, type Entrada, type TipoEntrada } from "../../state/store";
 import { Card, Titulo, Vacio } from "../../components/ui";
+import { Ornamento } from "../../components/gotico";
 
 const SENTIMIENTOS = ["calma", "ansia", "vergüenza", "alegría", "miedo", "confusión", "euforia", "nostalgia"];
 
@@ -58,6 +59,7 @@ export default function Bitacora() {
     <div className="grid gap-6">
       <div>
         <h1 className="display text-2xl mb-1">Bitácora</h1>
+        <Ornamento className="max-w-[130px] mb-3" />
         <p className="text-sm text-[var(--texto2)]">Lo que no se registra no pasó. Todo queda en este navegador.</p>
       </div>
 

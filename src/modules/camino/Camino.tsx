@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useEstado } from "../../state/store";
 import { Card, Titulo } from "../../components/ui";
+import { Ornamento } from "../../components/gotico";
 import { NIVELES, RANGOS, criteriosCumplidos, nivelDef, nivelDesbloqueado, rangoDe, type NivelDef } from "../../data/camino";
 
 function criterioRespaldo(def: NivelDef, criterioId: string, estado: ReturnType<typeof useEstado>["estado"]) {
@@ -18,6 +19,7 @@ export default function Camino() {
       <div className="grid gap-8">
         <div>
           <h1 className="display text-2xl mb-1">El camino</h1>
+          <Ornamento className="max-w-[130px] mb-3" />
           <p className="text-sm text-[var(--texto2)]">
             23 niveles, 5 rangos. Un nivel se domina con datos, no con intenciones.
           </p>
@@ -37,25 +39,23 @@ export default function Camino() {
                     key={n}
                     disabled={!desbloqueado}
                     onClick={() => navigate(`/camino/${n}`)}
-                    className="card p-4 text-left flex items-center gap-4 transition-colors hover:border-[var(--acento)] disabled:opacity-45 disabled:cursor-not-allowed"
+                    className={`menuitem ${dominado ? "activo" : ""}`}
                   >
                     <span
-                      className="mono text-lg w-10 h-10 shrink-0 grid place-items-center rounded-full border"
-                      style={{
-                        borderColor: dominado ? "var(--gnosis)" : "var(--borde)",
-                        color: dominado ? "var(--gnosis)" : desbloqueado ? "var(--acento)" : "var(--texto2)",
-                      }}
+                      className="numeral w-9 text-center shrink-0"
+                      style={{ fontSize: "1.6rem", color: dominado ? "var(--gnosis)" : desbloqueado ? "var(--oro)" : "var(--texto2)" }}
                     >
                       {dominado ? "✓" : n}
                     </span>
-                    <span>
+                    <span className="flex-1 min-w-0">
                       <span className="block text-sm font-semibold">
                         {def.escrito ? def.titulo : "Este nivel se abre cuando llegues"}
                       </span>
-                      <span className="block text-xs text-[var(--texto2)]">
+                      <span className="block text-xs text-[var(--texto2)] mt-0.5">
                         {desbloqueado ? (def.escrito ? def.resumen : "🔒 El capítulo se escribe con tu práctica, no de antemano") : "Bloqueado: dominá el nivel anterior"}
                       </span>
                     </span>
+                    <span className="menu-flecha">▸</span>
                   </button>
                 );
               })}
@@ -96,7 +96,13 @@ export default function Camino() {
         <p className="text-xs text-[var(--texto2)] mt-3">
           Nivel {n} · {rangoDe(n)}
         </p>
-        <h1 className="display text-2xl">{def.titulo}</h1>
+        <div className="flex items-center gap-4 mt-1">
+          <span className="numeral" style={{ fontSize: "2.8rem" }}>{n}</span>
+          <div className="min-w-0">
+            <h1 className="display text-2xl leading-tight">{def.titulo}</h1>
+            <Ornamento className="max-w-[110px] mt-2" />
+          </div>
+        </div>
         {dominado && (
           <p className="text-xs mt-2" style={{ color: "var(--gnosis)" }}>
             ✓ nivel dominado — los criterios están cumplidos

@@ -3,6 +3,7 @@ import { hoyISO, uid, useEstado, type Sigilo } from "../../state/store";
 import { Card, RitualFullscreen, Temporizador, Titulo, Vacio } from "../../components/ui";
 import InkEditor from "../../components/InkEditor";
 import EditorImpresion from "../../components/EditorImpresion";
+import { Ornamento } from "../../components/gotico";
 import type { Trazo } from "../../lib/tinta";
 import { detectarNegaciones, generarMantra, glifoAleatorio, letrasClasicas, svgDataURL } from "../../lib/sigil";
 import { motor } from "../../lib/audio";
@@ -16,6 +17,7 @@ export default function Sigilos() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="display text-2xl mb-1">Sigilos</h1>
+          <Ornamento className="max-w-[130px] mb-3" />
           <p className="text-sm text-[var(--texto2)]">
             Diseñar, programar, cargar, borrar. La cuarta fase es la que todos saltean.
           </p>
