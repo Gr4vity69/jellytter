@@ -81,7 +81,7 @@ export default function MenuPentagrama() {
   });
 
   return (
-    <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center">
+    <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center pointer-events-none">
       {abierto && (
         <div
           className="fixed inset-0 z-40"
@@ -91,7 +91,7 @@ export default function MenuPentagrama() {
       )}
 
       <div
-        className={`relative z-50 transition-all duration-300 ${abierto ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-8 scale-90 pointer-events-none"}`}
+        className={`relative z-50 transition-all duration-300 ${abierto ? "opacity-100 translate-y-0 scale-100 pointer-events-auto" : "opacity-0 translate-y-8 scale-90 pointer-events-none"}`}
         style={{ marginBottom: 52, transformOrigin: "bottom center" }}
       >
         <div className="relative" style={{ width: 300, height: 300 }}>
@@ -138,7 +138,7 @@ export default function MenuPentagrama() {
       </div>
 
       <button
-        className={`notch ${abierto ? "abierta" : ""}`}
+        className={`notch pointer-events-auto ${abierto ? "abierta" : ""}`}
         onClick={() => setAbierto(!abierto)}
         aria-label="menú"
         title="menú"
