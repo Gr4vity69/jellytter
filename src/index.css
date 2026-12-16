@@ -137,3 +137,92 @@ a { color: var(--acento); }
 @media (prefers-reduced-motion: reduce) {
   .respira, .aparece, .sigilofull { animation: none; }
 }
+
+/* ---- taller de sigilos: tema gótico ---- */
+
+.goth {
+  background: #08050a;
+  border: 1px solid #3a0d16;
+  border-radius: 4px;
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.85), 0 0 0 4px #08050a, 0 0 0 5px #2a0b12;
+}
+.goth .input {
+  background: #120a0d;
+  border-color: #3a0d16;
+}
+.goth .input:focus {
+  border-color: #b3243a;
+  box-shadow: 0 0 0 3px rgba(179, 36, 58, 0.15);
+}
+.goth-title {
+  font-family: "Cormorant Garamond", serif;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #b3243a;
+  font-weight: 600;
+}
+.goth-sub { color: #7d6a72; }
+.gbtn {
+  border: 1px solid #3a0d16;
+  background: #120a0d;
+  color: #c9aeb4;
+  border-radius: 3px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.gbtn:hover { border-color: #b3243a; color: #e8d5d9; }
+.gbtn:active { transform: scale(0.97); }
+.gbtn.on {
+  border-color: #b3243a;
+  color: #ff6b7d;
+  background: rgba(179, 36, 58, 0.1);
+  box-shadow: 0 0 16px rgba(179, 36, 58, 0.2), inset 0 0 12px rgba(179, 36, 58, 0.08);
+}
+.gbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+.ornamento {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #5a1420;
+}
+.ornamento::before, .ornamento::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+}
+.ornamento::before { background: linear-gradient(90deg, transparent, #5a1420); }
+.ornamento::after { background: linear-gradient(90deg, #5a1420, transparent); }
+
+/* sello: el sigilo terminado brilla */
+.sellado { animation: brillo 2.2s ease-in-out infinite; }
+@keyframes brillo {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(179, 36, 58, 0.35)); }
+  50% { filter: drop-shadow(0 0 26px rgba(220, 40, 70, 0.8)); }
+}
+.sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 40%;
+  background: linear-gradient(105deg, transparent, rgba(255, 120, 140, 0.16), transparent);
+  animation: barrido 2.6s ease-in-out infinite;
+}
+@keyframes barrido {
+  0% { left: -45%; }
+  60%, 100% { left: 110%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sellado, .sheen::after { animation: none; }
+}
