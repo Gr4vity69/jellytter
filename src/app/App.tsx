@@ -1,20 +1,13 @@
 import { HashRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { EstadoProvider, useEstado } from "../state/store";
 import { Ojo } from "../components/ui";
+import MenuPentagrama from "../components/MenuPentagrama";
 import Onboarding from "./Onboarding";
 import Home from "../modules/home/Home";
 import Camino from "../modules/camino/Camino";
 import Gnosis from "../modules/gnosis/Gnosis";
 import Sigilos from "../modules/sigilos/Sigilos";
 import Bitacora from "../modules/bitacora/Bitacora";
-
-const LINKS = [
-  { to: "/", label: "Hoy" },
-  { to: "/camino", label: "Camino" },
-  { to: "/gnosis", label: "Gnosis" },
-  { to: "/sigilos", label: "Sigilos" },
-  { to: "/bitacora", label: "Bitácora" },
-];
 
 function Layout() {
   const { estado } = useEstado();
@@ -30,26 +23,12 @@ function Layout() {
             <Ojo size={20} />
             <span className="display text-xs">Psiconauta</span>
           </NavLink>
-          <nav className="flex gap-1 overflow-x-auto ml-auto">
-            {LINKS.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                className={({ isActive }) =>
-                  `px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors ${
-                    isActive || (isActive === false && location.pathname === l.to)
-                      ? "text-[var(--acento)] bg-[rgba(167,139,250,0.08)]"
-                      : "text-[var(--texto2)] hover:text-[var(--texto)]"
-                  }`
-                }
-              >
-                {l.label}
-              </NavLink>
-            ))}
-          </nav>
+          <span className="ml-auto text-[0.7rem] text-[var(--texto2)] hidden sm:block">
+            equipo de campo · todo local
+          </span>
         </div>
       </header>
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-8">
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 pt-8 pb-32">
         <div key={location.pathname} className="aparece">
           <Routes location={location}>
             <Route path="/" element={<Home />} />
@@ -61,6 +40,7 @@ function Layout() {
           </Routes>
         </div>
       </main>
+      <MenuPentagrama />
       <footer className="border-t border-[var(--borde)] py-4 px-4">
         <p className="max-w-3xl mx-auto text-xs text-[var(--texto2)] leading-relaxed">
           Esto es tecnología de tu propia mente. Si algo te desestabiliza: profesional de salud mental. La app es

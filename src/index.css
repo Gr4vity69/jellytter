@@ -226,3 +226,83 @@ a { color: var(--acento); }
 @media (prefers-reduced-motion: reduce) {
   .sellado, .sheen::after { animation: none; }
 }
+
+/* ---- notch y menú pentagrama ---- */
+
+.notch {
+  position: relative;
+  width: 94px;
+  height: 38px;
+  border: 1px solid var(--borde);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(180deg, var(--superficie2), var(--superficie));
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+  z-index: 50;
+}
+.notch:hover, .notch.abierta {
+  border-color: var(--acento);
+  box-shadow: 0 -8px 34px rgba(167, 139, 250, 0.28);
+}
+
+.pitem {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.25s var(--jelly);
+  z-index: 2;
+}
+.pitem:hover {
+  border-color: var(--acento);
+  color: var(--texto);
+  box-shadow: 0 0 20px rgba(167, 139, 250, 0.35);
+  transform: scale(1.14);
+}
+.pitem:active { transform: scale(0.94); }
+.pitem.activo {
+  border-color: var(--gnosis);
+  color: var(--gnosis);
+  box-shadow: 0 0 14px rgba(94, 234, 212, 0.25);
+}
+.plabel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 5px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--texto2);
+  pointer-events: none;
+}
+
+.plineas path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: trazado 0.7s ease-out forwards;
+}
+@keyframes trazado {
+  to { stroke-dashoffset: 0; }
+}
+.rotar { animation: girar 50s linear infinite; }
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plineas path, .rotar { animation: none; stroke-dashoffset: 0; }
+}
