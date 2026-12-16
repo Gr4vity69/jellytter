@@ -306,3 +306,62 @@ a { color: var(--acento); }
 @media (prefers-reduced-motion: reduce) {
   .plineas path, .rotar { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ---- tiras de opciones estilo editor de historias ---- */
+
+.strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar { display: none; }
+.fchip {
+  flex: 0 0 auto;
+  border: 1px solid #3a0d16;
+  background: #120a0d;
+  color: #c9aeb4;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+  white-space: nowrap;
+}
+.fchip:hover { border-color: #b3243a; color: #e8d5d9; }
+.fchip.on {
+  border-color: #b3243a;
+  color: #ff6b7d;
+  background: rgba(179, 36, 58, 0.1);
+}
+.cchip {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #3a0d16;
+  cursor: pointer;
+  transition: transform 0.2s var(--jelly), border-color 0.2s, box-shadow 0.2s;
+}
+.cchip:hover { transform: scale(1.15); }
+.cchip.on {
+  border-color: #f2eef7;
+  box-shadow: 0 0 12px rgba(179, 36, 58, 0.5);
+}
+.slider-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: #7d6a72;
+}
+.slider-fila input {
+  flex: 1;
+  accent-color: #b3243a;
+}
+.slider-fila .mono {
+  width: 44px;
+  text-align: right;
+  color: #c9aeb4;
+}

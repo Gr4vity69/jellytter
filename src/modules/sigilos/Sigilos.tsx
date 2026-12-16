@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { hoyISO, uid, useEstado, type Sigilo } from "../../state/store";
 import { Card, RitualFullscreen, Temporizador, Titulo, Vacio } from "../../components/ui";
 import InkEditor from "../../components/InkEditor";
+import EditorImpresion from "../../components/EditorImpresion";
+import type { Trazo } from "../../lib/tinta";
 import { detectarNegaciones, generarMantra, glifoAleatorio, letrasClasicas, svgDataURL } from "../../lib/sigil";
 import { motor } from "../../lib/audio";
 
@@ -41,125 +43,6 @@ const METODOS = [
   { id: "musica", label: "Música", desc: "🔒 capítulo posterior" },
 ] as const;
 
-function envolverTexto(ctx: CanvasRenderingContext2D, texto: string, maxAncho: number): string[] {
-  const lineas: string[] = [];
-  let actual = "";
-  for (const palabra of texto.split(/\s+/).filter(Boolean)) {
-    const prueba = actual ? actual + " " + palabra : palabra;
-    if (ctx.measureText(prueba).width > maxAncho && actual) {
-      lineas.push(actual);
-      actual = palabra;
-    } else actual = prueba;
-  }
-  if (actual) lineas.push(actual);
-  return lineas;
-}
-
-function exportarPNG(opts: {
-  arte: string | null;
-  texto: string;
-  grande?: string;
-  layout: "debajo" | "lado";
-  fondo: "oscuro" | "transparente" | "pergamino";
-  nombre: string;
-}) {
-  const componer = (img: HTMLImageElement | null) => {
-    const [W, H] = opts.layout === "lado" ? [1400, 1000] : [1000, 1400];
-    const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
-    const ctx = c.getContext("2d")!;
-    if (opts.fondo === "oscuro") {
-      ctx.fillStyle = "#0a060c";
-      ctx.fillRect(0, 0, W, H);
-    }
-    if (opts.fondo === "pergamino") {
-      ctx.fillStyle = "#efe3cb";
-      ctx.fillRect(0, 0, W, H);
-      const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.15, W / 2, H / 2, H * 0.78);
-      g.addColorStop(0, "rgba(0,0,0,0)");
-      g.addColorStop(1, "rgba(70,35,15,0.15)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-    }
-    const colorTexto = opts.fondo === "pergamino" ? "#3a0d14" : "#c9b8a6";
-    const vertical = opts.layout === "debajo";
-    const arteW = vertical ? W - 160 : W * 0.62;
-    const arteH = vertical ? H * 0.7 : H - 160;
-    const arteX = vertical ? 80 : 60;
-    const arteY = vertical ? 70 : 80;
-    if (img) {
-      const esc = Math.min(arteW / img.width, arteH / img.height);
-      const dw = img.width * esc;
-      const dh = img.height * esc;
-      ctx.drawImage(img, arteX + (arteW - dw) / 2, arteY + (arteH - dh) / 2, dw, dh);
-    } else if (opts.grande) {
-      ctx.fillStyle = opts.fondo === "pergamino" ? "#7a1424" : "#b3243a";
-      const tam = Math.min(arteH * 0.6, (arteW * 1.6) / Math.max(4, opts.grande.length));
-      ctx.font = `600 ${Math.round(tam)}px "Cormorant Garamond", serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(opts.grande, arteX + arteW / 2, arteY + arteH / 2);
-    }
-    ctx.strokeStyle = opts.fondo === "pergamino" ? "#7a1424" : "#5a1420";
-    ctx.lineWidth = 1.5;
-    if (vertical) {
-      const y = arteY + arteH + 46;
-      ctx.beginPath();
-      ctx.moveTo(W * 0.22, y);
-      ctx.lineTo(W * 0.45, y);
-      ctx.moveTo(W * 0.55, y);
-      ctx.lineTo(W * 0.78, y);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(W / 2, y - 7);
-      ctx.lineTo(W / 2 + 7, y);
-      ctx.lineTo(W / 2, y + 7);
-      ctx.lineTo(W / 2 - 7, y);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fillStyle = colorTexto;
-      ctx.font = 'italic 30px "Cormorant Garamond", serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      const lineas = envolverTexto(ctx, opts.texto, W - 240);
-      lineas.forEach((l, i) => ctx.fillText(l, W / 2, y + 30 + i * 42));
-    } else {
-      const x = arteX + arteW + 46;
-      ctx.beginPath();
-      ctx.moveTo(x, H * 0.28);
-      ctx.lineTo(x, H * 0.46);
-      ctx.moveTo(x, H * 0.54);
-      ctx.lineTo(x, H * 0.72);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x - 7, H / 2);
-      ctx.lineTo(x, H / 2 + 7);
-      ctx.lineTo(x + 7, H / 2);
-      ctx.lineTo(x, H / 2 - 7);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fillStyle = colorTexto;
-      ctx.font = 'italic 30px "Cormorant Garamond", serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const anchoTexto = W - x - 80;
-      const lineas = envolverTexto(ctx, opts.texto, anchoTexto);
-      const y0 = H / 2 - ((lineas.length - 1) * 42) / 2;
-      lineas.forEach((l, i) => ctx.fillText(l, x + 40 + anchoTexto / 2, y0 + i * 42));
-    }
-    const a = document.createElement("a");
-    a.download = `${(opts.nombre || "sigilo").replace(/[^\w\- ]/g, "").trim() || "sigilo"}.png`;
-    a.href = c.toDataURL("image/png");
-    a.click();
-  };
-  if (opts.arte) {
-    const img = new Image();
-    img.onload = () => componer(img);
-    img.src = opts.arte;
-  } else componer(null);
-}
-
 function Creador({ onListo }: { onListo: () => void }) {
   const { dispatch } = useEstado();
   const [paso, setPaso] = useState(0);
@@ -168,18 +51,14 @@ function Creador({ onListo }: { onListo: () => void }) {
   const [semilla, setSemilla] = useState(12345);
   const [glifoElegido, setGlifoElegido] = useState<string | null>(null);
   const [arte, setArte] = useState<string | null>(null);
+  const [trazosData, setTrazosData] = useState<Trazo[]>([]);
   const [nombre, setNombre] = useState("");
   const [tag, setTag] = useState("");
   const [fechaCarga, setFechaCarga] = useState(hoyISO());
-  const [layout, setLayout] = useState<"debajo" | "lado">("debajo");
-  const [campo, setCampo] = useState<"intencion" | "nombre" | "mantra">("intencion");
-  const [fondo, setFondo] = useState<"oscuro" | "transparente" | "pergamino">("oscuro");
 
   const negaciones = detectarNegaciones(intencion);
   const letras = letrasClasicas(intencion);
   const mantra = generarMantra(intencion);
-  const textoExporte = campo === "intencion" ? intencion : campo === "nombre" ? nombre || "Sigilo" : mantra;
-  const tieneImagen = metodo !== "mantra" && (arte !== null || glifoElegido !== null);
   const arteFinal = metodo === "mantra" ? null : arte ?? (glifoElegido ? svgDataURL(glifoElegido) : null);
 
   const guardar = () => {
@@ -281,7 +160,7 @@ function Creador({ onListo }: { onListo: () => void }) {
                   </button>
                 </div>
               </div>
-              <InkEditor fondoLetras={letras} fondoSvg={glifoElegido} onChange={setArte} />
+              <InkEditor fondoLetras={letras} fondoSvg={glifoElegido} onChange={setArte} onData={setTrazosData} />
             </div>
           )}
 
@@ -290,7 +169,7 @@ function Creador({ onListo }: { onListo: () => void }) {
               <p className="text-xs goth-sub">
                 Dibujá la imagen mental del deseo ya cumplido. Tinta espesa: andá despacio donde querés que se acumule.
               </p>
-              <InkEditor onChange={setArte} />
+              <InkEditor onChange={setArte} onData={setTrazosData} />
             </div>
           )}
 
@@ -343,76 +222,18 @@ function Creador({ onListo }: { onListo: () => void }) {
       )}
 
       {paso === 3 && (
-        <div className="grid gap-6">
+        <div className="grid gap-5">
           <p className="text-xs goth-sub text-center">
-            El sigilo está sellado. Miralo brillar un momento; después se guarda en la bóveda y se borra de la cabeza.
+            El sigilo está sellado. Acomodá la composición a gusto: arrastrá el sigilo y los textos, elegí fuente,
+            color y carácter de la tinta. La vista previa es exactamente lo que sale en el PNG.
           </p>
-          <div className="relative mx-auto sellado" style={{ maxWidth: 380 }}>
-            <div className="goth p-5">
-              {tieneImagen && arte ? (
-                <img src={arte} alt="sigilo" className="w-full" />
-              ) : tieneImagen && glifoElegido ? (
-                <div dangerouslySetInnerHTML={{ __html: glifoElegido }} />
-              ) : (
-                <p className="goth-title text-4xl text-center py-14">{mantra || "—"}</p>
-              )}
-            </div>
-            <div className="sheen" />
-          </div>
-
-          <div className="grid gap-3">
-            <p className="goth-title text-xs text-center">Exportar para imprimir</p>
-            <div className="flex flex-wrap gap-2 justify-center items-center">
-              <span className="text-xs goth-sub">texto:</span>
-              <button className={`gbtn ${campo === "intencion" ? "on" : ""}`} onClick={() => setCampo("intencion")}>
-                intención
-              </button>
-              <button className={`gbtn ${campo === "nombre" ? "on" : ""}`} onClick={() => setCampo("nombre")}>
-                nombre
-              </button>
-              <button className={`gbtn ${campo === "mantra" ? "on" : ""}`} onClick={() => setCampo("mantra")}>
-                mantra
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2 justify-center items-center">
-              <span className="text-xs goth-sub">posición:</span>
-              <button className={`gbtn ${layout === "debajo" ? "on" : ""}`} onClick={() => setLayout("debajo")}>
-                debajo
-              </button>
-              <button className={`gbtn ${layout === "lado" ? "on" : ""}`} onClick={() => setLayout("lado")}>
-                al lado
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2 justify-center items-center">
-              <span className="text-xs goth-sub">fondo:</span>
-              <button className={`gbtn ${fondo === "oscuro" ? "on" : ""}`} onClick={() => setFondo("oscuro")}>
-                oscuro
-              </button>
-              <button className={`gbtn ${fondo === "transparente" ? "on" : ""}`} onClick={() => setFondo("transparente")}>
-                transparente
-              </button>
-              <button className={`gbtn ${fondo === "pergamino" ? "on" : ""}`} onClick={() => setFondo("pergamino")}>
-                pergamino
-              </button>
-            </div>
-            <button
-              className="gbtn on w-fit mx-auto"
-              onClick={() =>
-                exportarPNG({
-                  arte: arteFinal,
-                  texto: textoExporte,
-                  grande: metodo === "mantra" ? mantra : undefined,
-                  layout,
-                  fondo,
-                  nombre: nombre || "sigilo",
-                })
-              }
-            >
-              ⤓ Descargar PNG
-            </button>
-            <p className="text-xs goth-sub text-center">Para imprimir, marcar, quemar o lo que se te cante.</p>
-          </div>
-
+          <EditorImpresion
+            trazos={trazosData}
+            mantra={metodo === "mantra" ? mantra : null}
+            nombre={nombre || "sigilo"}
+            textoInicial={intencion.trim()}
+            onChangeArte={setArte}
+          />
           <div className="flex gap-3 justify-center">
             <button className="gbtn" onClick={() => setPaso(2)}>
               ← Atrás
