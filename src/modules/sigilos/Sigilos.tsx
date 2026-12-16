@@ -306,7 +306,7 @@ function Vault() {
                   <div className="rounded-lg max-h-40 overflow-hidden" dangerouslySetInnerHTML={{ __html: s.imagen }} />
                 )
               )}
-              {s.metodo === "mantra" && !oculto && s.nombre === "Sin nombre" && (
+              {s.metodo === "mantra" && !oculto && (
                 <p className="display text-xl text-[var(--oro)]">{generarMantra(s.intencionCifrada)}</p>
               )}
               <p className="text-xs text-[var(--texto2)]">
