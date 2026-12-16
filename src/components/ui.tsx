@@ -225,7 +225,7 @@ export function Temporizador({
 
 export function Vacio({ texto }: { texto: string }) {
   return (
-    <p className="text-sm text-[var(--texto2)] text-center py-10 border border-dashed border-[var(--borde)] rounded-xl">
+    <p className="text-sm text-[var(--texto2)] text-center py-10 border border-dashed border-[var(--borde)] rounded-sm">
       {texto}
     </p>
   );

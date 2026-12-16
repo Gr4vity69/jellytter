@@ -44,9 +44,19 @@ html, body {
 .mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
 
 .card {
-  background: var(--superficie);
+  position: relative;
+  background: linear-gradient(180deg, #171224 0%, #131020 100%);
   border: 1px solid var(--borde);
-  border-radius: 14px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.05), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(167, 139, 250, 0.1);
+  pointer-events: none;
+  border-radius: 1px;
 }
 
 .btn {
@@ -55,16 +65,20 @@ html, body {
   justify-content: center;
   gap: 8px;
   border: 1px solid var(--borde);
-  background: var(--superficie2);
+  background: linear-gradient(180deg, #1e1830 0%, #151022 100%);
   color: var(--texto);
-  border-radius: 10px;
+  border-radius: 2px;
   padding: 10px 18px;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.2s, background 0.2s, transform 0.15s, box-shadow 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -10px 18px rgba(0, 0, 0, 0.4);
 }
-.btn:hover { border-color: var(--acento); }
+.btn:hover {
+  border-color: var(--acento);
+  box-shadow: 0 0 18px rgba(167, 139, 250, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -84,31 +98,36 @@ html, body {
 
 .input, textarea.input, select.input {
   width: 100%;
-  background: var(--superficie2);
+  background: rgba(0, 0, 0, 0.3);
   border: 1px solid var(--borde);
   color: var(--texto);
-  border-radius: 10px;
+  border-radius: 2px;
   padding: 10px 12px;
   font: inherit;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-.input:focus { border-color: var(--acento); box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15); }
+.input:focus { border-color: var(--acento); box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15), inset 0 0 12px rgba(167, 139, 250, 0.05); }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   border: 1px solid var(--borde);
-  border-radius: 999px;
-  padding: 4px 12px;
+  border-radius: 2px;
+  padding: 5px 13px;
   font-size: 0.8rem;
   color: var(--texto2);
   cursor: pointer;
-  background: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
   transition: all 0.2s;
 }
-.chip.on { border-color: var(--acento); color: var(--acento); background: rgba(167, 139, 250, 0.1); }
+.chip.on {
+  border-color: var(--acento);
+  color: var(--acento);
+  background: rgba(167, 139, 250, 0.1);
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.15);
+}
 
 .respira { animation: respira 5s ease-in-out infinite; }
 @keyframes respira {
@@ -305,6 +324,93 @@ a { color: var(--acento); }
 
 @media (prefers-reduced-motion: reduce) {
   .plineas path, .rotar { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ---- kit gótico: marcos, placas, menús ---- */
+
+.marco {
+  position: relative;
+  border: 1px solid var(--borde);
+  background: linear-gradient(180deg, #171224 0%, #131020 100%);
+  border-radius: 2px;
+  padding: 22px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4);
+}
+.marco::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  pointer-events: none;
+}
+.esquina {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  color: var(--oro);
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.placa {
+  position: relative;
+  border: 1px solid var(--borde);
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.07), rgba(0, 0, 0, 0.3));
+  padding: 12px 6px 10px;
+  text-align: center;
+  border-radius: 2px;
+}
+.placa::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  pointer-events: none;
+}
+
+.menuitem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--borde);
+  background: linear-gradient(90deg, rgba(167, 139, 250, 0.05), transparent 45%);
+  color: var(--texto);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, padding-left 0.2s;
+  font: inherit;
+}
+.menuitem:hover:not(:disabled) {
+  border-left-color: var(--acento);
+  background: linear-gradient(90deg, rgba(167, 139, 250, 0.12), transparent 55%);
+  padding-left: 20px;
+}
+.menuitem.activo {
+  border-left-color: var(--gnosis);
+  background: linear-gradient(90deg, rgba(94, 234, 212, 0.08), transparent 50%);
+}
+.menuitem:disabled { opacity: 0.4; cursor: not-allowed; }
+.menu-flecha {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.2s, transform 0.2s;
+  color: var(--acento);
+  margin-left: auto;
+}
+.menuitem:hover:not(:disabled) .menu-flecha { opacity: 1; transform: translateX(0); }
+
+.numeral {
+  font-family: "Pirata One", serif;
+  line-height: 1;
+  color: var(--oro);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuitem, .menu-flecha { transition: none; }
 }
 
 /* ---- tiras de opciones estilo editor de historias ---- */

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { hoyISO, uid, useEstado, type Quietud } from "../../state/store";
 import { Card, RitualFullscreen, Temporizador, Titulo, Vacio } from "../../components/ui";
 import { motor, type Capa } from "../../lib/audio";
+import { Ornamento } from "../../components/gotico";
 
 type Pestana = "timer" | "audio" | "respiracion";
 
@@ -20,6 +21,7 @@ export default function Gnosis() {
     <div className="grid gap-6">
       <div>
         <h1 className="display text-2xl mb-1">Gnosis</h1>
+        <Ornamento className="max-w-[130px] mb-3" />
         <p className="text-sm text-[var(--texto2)]">La puerta de entrada. Minutos estables, no sensaciones de progreso.</p>
       </div>
       <div className="flex gap-2">

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { fechaLarga, hoyISO, useEstado } from "../../state/store";
-import { Card, Titulo, Vacio } from "../../components/ui";
+import { Marco, Ornamento, Roseta, Arco } from "../../components/gotico";
+import { Titulo, Vacio } from "../../components/ui";
 import { NIVELES, criteriosCumplidos, nivelDesbloqueado } from "../../data/camino";
 
 export default function Home() {
@@ -21,50 +22,59 @@ export default function Home() {
     });
   };
 
+  const stats: [number, string][] = [
+    [sesiones, "sesiones de gnosis"],
+    [viviendo, "sigilos viviendo"],
+    [estado.bitacora.length, "entradas"],
+  ];
+
   return (
-    <div className="grid gap-5">
-      <div>
-        <p className="text-xs text-[var(--texto2)] mb-1">{fechaLarga(hoy)}</p>
-        <h1 className="display text-2xl">{estado.nombreViaje || "El viaje"}</h1>
-        {estado.fraseCreencia && (
-          <p className="mt-3 text-[var(--oro)] display text-sm respira">“{estado.fraseCreencia}”</p>
-        )}
-      </div>
+    <div className="grid gap-6">
+      <Marco className="text-center">
+        <Arco className="text-[var(--oro)] opacity-70 -mt-3 mb-1" />
+        <div className="grid justify-items-center gap-2 py-2">
+          <Roseta size={120} className="text-[var(--acento)]" />
+          <p className="text-[0.7rem] uppercase tracking-[0.25em] text-[var(--texto2)]">{fechaLarga(hoy)}</p>
+          <h1 className="display text-2xl">{estado.nombreViaje || "El viaje"}</h1>
+          {estado.fraseCreencia && (
+            <p className="display text-sm text-[var(--oro)] respira pt-1">“{estado.fraseCreencia}”</p>
+          )}
+        </div>
+        <Arco className="text-[var(--oro)] opacity-40 rotate-180 -mb-3 mt-1" />
+      </Marco>
 
       <div className="grid grid-cols-3 gap-3">
-        <Card className="!p-4 text-center">
-          <p className="mono text-2xl">{sesiones}</p>
-          <p className="text-xs text-[var(--texto2)] mt-1">sesiones de gnosis</p>
-        </Card>
-        <Card className="!p-4 text-center">
-          <p className="mono text-2xl">{viviendo}</p>
-          <p className="text-xs text-[var(--texto2)] mt-1">sigilos viviendo</p>
-        </Card>
-        <Card className="!p-4 text-center">
-          <p className="mono text-2xl">{estado.bitacora.length}</p>
-          <p className="text-xs text-[var(--texto2)] mt-1">entradas totales</p>
-        </Card>
+        {stats.map(([n, label]) => (
+          <div key={label} className="placa">
+            <p className="numeral" style={{ fontSize: "2rem" }}>{n}</p>
+            <p className="text-[0.62rem] uppercase tracking-[0.18em] text-[var(--texto2)] mt-1.5">{label}</p>
+          </div>
+        ))}
       </div>
 
-      <Card>
-        <Titulo>Próxima práctica</Titulo>
-        <p className="text-sm font-semibold mb-1">
-          Nivel {proximo.numero} — {proximo.titulo}
-        </p>
-        <p className="text-sm text-[var(--texto2)] mb-4">{proximo.resumen}</p>
-        <div className="flex gap-3 flex-wrap">
+      <Marco>
+        <p className="display text-[0.68rem] text-[var(--texto2)] mb-1">próxima práctica</p>
+        <Ornamento className="max-w-[110px] mb-4" />
+        <div className="flex items-start gap-5">
+          <span className="numeral shrink-0" style={{ fontSize: "3.2rem" }}>{proximo.numero}</span>
+          <div className="min-w-0">
+            <p className="font-semibold leading-snug">{proximo.escrito ? proximo.titulo : "Capítulo por escribir"}</p>
+            <p className="text-sm text-[var(--texto2)] mt-1 leading-relaxed">{proximo.resumen}</p>
+          </div>
+        </div>
+        <div className="flex gap-3 flex-wrap mt-5">
           {proximo.practicar && (
             <Link to={proximo.practicar.destino} className="btn btn-acento">
               {proximo.practicar.label}
             </Link>
           )}
           <Link to={`/camino/${proximo.numero}`} className="btn">
-            Ver la lección
+            Ver la lección ▸
           </Link>
         </div>
-      </Card>
+      </Marco>
 
-      <Card>
+      <Marco>
         <Titulo>Hoy en la bitácora</Titulo>
         {hoyEntradas.length === 0 ? (
           <Vacio texto="Todavía no registraste nada hoy. Un fragmento de sueño vale." />
@@ -78,9 +88,9 @@ export default function Home() {
           </ul>
         )}
         <button className="btn mt-4" onClick={agregarRapido}>
-          Anotar algo ahora
+          ✒ Anotar algo ahora
         </button>
-      </Card>
+      </Marco>
     </div>
   );
 }
