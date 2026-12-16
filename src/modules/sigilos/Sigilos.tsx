@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { hoyISO, uid, useEstado, type Sigilo } from "../../state/store";
 import { Card, RitualFullscreen, Temporizador, Titulo, Vacio } from "../../components/ui";
+import InkEditor from "../../components/InkEditor";
+import EditorImpresion from "../../components/EditorImpresion";
+import type { Trazo } from "../../lib/tinta";
 import { detectarNegaciones, generarMantra, glifoAleatorio, letrasClasicas, svgDataURL } from "../../lib/sigil";
 import { motor } from "../../lib/audio";
 
@@ -31,75 +34,6 @@ export default function Sigilos() {
   );
 }
 
-/* ============ lienzo de dibujo ============ */
-
-function Lienzo({ fondo, espejo }: { fondo?: string[]; espejo: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const dibujando = useRef(false);
-  const ultimo = useRef<{ x: number; y: number } | null>(null);
-
-  const pos = (e: React.PointerEvent) => {
-    const c = ref.current!;
-    const r = c.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
-  };
-
-  const trazo = (de: { x: number; y: number }, a: { x: number; y: number }) => {
-    const ctx = ref.current!.getContext("2d")!;
-    ctx.strokeStyle = "#d4a851";
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(de.x, de.y);
-    ctx.lineTo(a.x, a.y);
-    ctx.stroke();
-    if (espejo) {
-      const w = ref.current!.width;
-      ctx.beginPath();
-      ctx.moveTo(w - de.x, de.y);
-      ctx.lineTo(w - a.x, a.y);
-      ctx.stroke();
-    }
-  };
-
-  return (
-    <div className="grid gap-2">
-      <canvas
-        ref={ref}
-        width={480}
-        height={480}
-        className="w-full max-w-[480px] mx-auto touch-none rounded-xl border border-[var(--borde)] bg-[var(--superficie2)]"
-        onPointerDown={(e) => {
-          dibujando.current = true;
-          ultimo.current = pos(e);
-          (e.target as HTMLElement).setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          if (!dibujando.current || !ultimo.current) return;
-          const p = pos(e);
-          trazo(ultimo.current, p);
-          ultimo.current = p;
-        }}
-        onPointerUp={() => {
-          dibujando.current = false;
-          ultimo.current = null;
-        }}
-      />
-      {fondo && fondo.length > 0 && (
-        <p className="mono text-xs text-[var(--texto2)] text-center tracking-[0.4em]">{fondo.join(" · ").toUpperCase()}</p>
-      )}
-      <div className="flex gap-2 justify-center">
-        <button className="chip" onClick={() => {
-          const c = ref.current!;
-          c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
-        }}>
-          limpiar
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /* ============ creador ============ */
 
 const METODOS = [
@@ -116,7 +50,8 @@ function Creador({ onListo }: { onListo: () => void }) {
   const [metodo, setMetodo] = useState<"clasico" | "picto" | "mantra">("clasico");
   const [semilla, setSemilla] = useState(12345);
   const [glifoElegido, setGlifoElegido] = useState<string | null>(null);
-  const [espejo, setEspejo] = useState(false);
+  const [arte, setArte] = useState<string | null>(null);
+  const [trazosData, setTrazosData] = useState<Trazo[]>([]);
   const [nombre, setNombre] = useState("");
   const [tag, setTag] = useState("");
   const [fechaCarga, setFechaCarga] = useState(hoyISO());
@@ -124,21 +59,16 @@ function Creador({ onListo }: { onListo: () => void }) {
   const negaciones = detectarNegaciones(intencion);
   const letras = letrasClasicas(intencion);
   const mantra = generarMantra(intencion);
+  const arteFinal = metodo === "mantra" ? null : arte ?? (glifoElegido ? svgDataURL(glifoElegido) : null);
 
   const guardar = () => {
-    let imagen: string | undefined;
-    if (metodo === "clasico" && glifoElegido) imagen = svgDataURL(glifoElegido);
-    if (metodo === "picto") {
-      const canvas = document.querySelector("canvas");
-      imagen = canvas ? canvas.toDataURL("image/png") : undefined;
-    }
     dispatch({
       type: "addSigilo",
       sigilo: {
         id: uid(),
         nombre: nombre.trim() || "Sin nombre",
         metodo,
-        imagen,
+        imagen: arteFinal ?? undefined,
         intencionCifrada: intencion.trim(),
         tag: tag.trim() || undefined,
         estado: "disenado",
@@ -151,20 +81,28 @@ function Creador({ onListo }: { onListo: () => void }) {
   };
 
   return (
-    <div className="grid gap-5">
-      <div className="flex gap-2">
-        {["Intención", "Método", "Programa"].map((p, i) => (
-          <span key={p} className={`chip ${paso === i ? "on" : ""}`} style={paso > i ? { borderColor: "var(--gnosis)", color: "var(--gnosis)" } : undefined}>
-            {i + 1}. {p}
+    <div className="goth p-5 sm:p-8 grid gap-6">
+      <div className="grid gap-2">
+        <p className="goth-title text-sm text-center">Taller de sigilos</p>
+        <div className="ornamento text-xs">❖</div>
+      </div>
+
+      <div className="flex gap-2 flex-wrap">
+        {["Intención", "Método", "Programa", "Sello"].map((p, i) => (
+          <span
+            key={p}
+            className={`gbtn ${paso === i ? "on" : ""}`}
+            style={paso > i ? { borderColor: "#2f5d52", color: "#5eead4" } : undefined}
+          >
+            {["I", "II", "III", "IV"][i]} · {p}
           </span>
         ))}
       </div>
 
       {paso === 0 && (
-        <Card className="grid gap-4">
-          <p className="text-sm text-[var(--texto2)]">
-            Presente, afirmativo, sin negaciones. “Yo soy sereno”, no “no quiero ansiedad”: el inconsciente es literal y
-            se salta los “no”.
+        <div className="grid gap-4">
+          <p className="text-sm goth-sub">
+            Presente, afirmativo, sin negaciones. El inconsciente es literal y se salta los “no”.
           </p>
           <textarea
             className="input"
@@ -173,116 +111,138 @@ function Creador({ onListo }: { onListo: () => void }) {
             value={intencion}
             onChange={(e) => setIntencion(e.target.value)}
           />
-          <div className="flex justify-between text-xs text-[var(--texto2)]">
+          <div className="flex justify-between text-xs goth-sub">
             <span>{intencion.length} caracteres</span>
-            {negaciones.length > 0 && <span style={{ color: "var(--aviso)" }}>⚠ detecté negaciones: {negaciones.join(", ")}</span>}
+            {negaciones.length > 0 && <span style={{ color: "#fbbf24" }}>⚠ negaciones: {negaciones.join(", ")}</span>}
           </div>
-          <button className="btn btn-acento w-fit" disabled={intencion.trim().length < 4} onClick={() => setPaso(1)}>
-            Siguiente
+          <button className="gbtn on w-fit" disabled={intencion.trim().length < 4} onClick={() => setPaso(1)}>
+            Siguiente →
           </button>
-        </Card>
+        </div>
       )}
 
       {paso === 1 && (
-        <Card className="grid gap-4">
+        <div className="grid gap-4">
           <div className="flex flex-wrap gap-2">
             {METODOS.map((m) => (
               <button
                 key={m.id}
-                className={`chip ${metodo === m.id ? "on" : ""}`}
+                className={`gbtn ${metodo === m.id ? "on" : ""}`}
                 disabled={m.id === "musica"}
                 onClick={() => setMetodo(m.id as typeof metodo)}
               >
-                {m.label} <span className="text-[var(--texto2)]">· {m.desc}</span>
+                {m.label} <span className="goth-sub">· {m.desc}</span>
               </button>
             ))}
           </div>
 
           {metodo === "clasico" && (
-            <div className="grid gap-3">
-              <p className="text-xs text-[var(--texto2)]">
-                Letras que quedan (sin vocales ni repetidos). Partí de una sugerencia automática y retocá, o dibujá tu
-                glifo abajo.
+            <div className="grid gap-4">
+              <p className="text-xs goth-sub">
+                Sin vocales ni repetidas. Adoptá una composición automática —queda como guía tenue— o dibujá tu glifo
+                desde cero con la tinta.
               </p>
-              <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-4 flex-wrap">
                 <div
-                  className="rounded-xl border border-[var(--borde)] bg-[var(--superficie2)] overflow-hidden"
-                  style={{ width: 200, height: 200 }}
-                  dangerouslySetInnerHTML={{
-                    __html: glifoAleatorio(letras, 200, semilla),
-                  }}
+                  className="rounded border overflow-hidden shrink-0"
+                  style={{ width: 170, height: 170, borderColor: "#3a0d16", background: "#0b0509" }}
+                  dangerouslySetInnerHTML={{ __html: glifoAleatorio(letras, 170, semilla) }}
                 />
                 <div className="grid gap-2">
-                  <button className="chip" onClick={() => setSemilla(Math.floor(Math.random() * 999999))}>
-                    ⟳ refrescar composición
+                  <button className="gbtn" onClick={() => setSemilla(Math.floor(Math.random() * 999999))}>
+                    ⟳ otra composición
                   </button>
-                  <button className={`chip ${glifoElegido ? "on" : ""}`} onClick={() => setGlifoElegido(glifoAleatorio(letras, 480, semilla))}>
-                    {glifoElegido ? "✓ adoptado — podés retocar abajo" : "adoptar esta composición"}
+                  <button
+                    className={`gbtn ${glifoElegido ? "on" : ""}`}
+                    onClick={() => setGlifoElegido(glifoAleatorio(letras, 480, semilla))}
+                  >
+                    {glifoElegido ? "✓ adoptada como guía" : "adoptar como guía"}
                   </button>
                 </div>
               </div>
-              {glifoElegido && <Lienzo fondo={letras} espejo={espejo} />}
+              <InkEditor fondoLetras={letras} fondoSvg={glifoElegido} onChange={setArte} onData={setTrazosData} />
             </div>
           )}
 
           {metodo === "picto" && (
-            <div className="grid gap-3">
-              <p className="text-xs text-[var(--texto2)]">
-                Dibujá la imagen mental del deseo ya cumplido. Después la simplificás: menos detalle, más glifo.
+            <div className="grid gap-4">
+              <p className="text-xs goth-sub">
+                Dibujá la imagen mental del deseo ya cumplido. Tinta espesa: andá despacio donde querés que se acumule.
               </p>
-              <button className={`chip w-fit ${espejo ? "on" : ""}`} onClick={() => setEspejo(!espejo)}>
-                espejo de simetría {espejo ? "on" : "off"}
-              </button>
-              <Lienzo espejo={espejo} />
+              <InkEditor onChange={setArte} onData={setTrazosData} />
             </div>
           )}
 
           {metodo === "mantra" && (
             <div className="grid gap-3">
-              <p className="text-xs text-[var(--texto2)]">Tu intención comprimida en palabra inventada, lista para resonar.</p>
-              <p className="display text-3xl text-[var(--oro)] text-center py-8 border border-dashed border-[var(--borde)] rounded-xl">
+              <p className="text-xs goth-sub">Tu intención comprimida en palabra inventada, lista para resonar.</p>
+              <p className="goth-title text-3xl text-center py-10 border border-dashed" style={{ borderColor: "#3a0d16" }}>
                 {mantra || "—"}
               </p>
             </div>
           )}
 
           <div className="flex gap-3">
-            <button className="btn" onClick={() => setPaso(0)}>
-              Atrás
+            <button className="gbtn" onClick={() => setPaso(0)}>
+              ← Atrás
             </button>
-            <button className="btn btn-acento" onClick={() => setPaso(2)}>
-              Siguiente
+            <button className="gbtn on" onClick={() => setPaso(2)}>
+              Siguiente →
             </button>
           </div>
-        </Card>
+        </div>
       )}
 
       {paso === 2 && (
-        <Card className="grid gap-4">
-          <p className="text-sm text-[var(--texto2)]">
+        <div className="grid gap-4">
+          <p className="text-sm goth-sub">
             La intención se guarda oculta por defecto: recordarla demasiado la reactiva como pensamiento auxiliar.
           </p>
           <input className="input" placeholder="Nombre del sigilo (público)" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-2 gap-3">
             <input className="input" placeholder="Tag de categoría (opcional)" value={tag} onChange={(e) => setTag(e.target.value)} />
-            <label className="grid gap-1 text-xs text-[var(--texto2)]">
+            <label className="grid gap-1 text-xs goth-sub">
               fecha de carga prevista
               <input className="input mono" type="date" value={fechaCarga} onChange={(e) => setFechaCarga(e.target.value)} />
             </label>
           </div>
-          <div className="p-3 rounded-xl border border-[var(--borde)] bg-[var(--superficie2)]">
-            <p className="text-xs text-[var(--texto2)] mb-1">Intención (se guarda oculta):</p>
-            <p className="text-sm text-[var(--oro)]">{intencion}</p>
+          <div className="p-3 rounded border" style={{ borderColor: "#3a0d16", background: "#120a0d" }}>
+            <p className="text-xs goth-sub mb-1">Intención (se guarda oculta):</p>
+            <p className="text-sm" style={{ color: "#d4a851" }}>{intencion}</p>
           </div>
           <div className="flex gap-3">
-            <button className="btn" onClick={() => setPaso(1)}>
-              Atrás
+            <button className="gbtn" onClick={() => setPaso(1)}>
+              ← Atrás
             </button>
-            <button className="btn btn-acento" onClick={guardar}>
+            <button className="gbtn on" onClick={() => setPaso(3)}>
+              Sellar →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {paso === 3 && (
+        <div className="grid gap-5">
+          <p className="text-xs goth-sub text-center">
+            El sigilo está sellado. Acomodá la composición a gusto: arrastrá el sigilo y los textos, elegí fuente,
+            color y carácter de la tinta. La vista previa es exactamente lo que sale en el PNG.
+          </p>
+          <EditorImpresion
+            trazos={trazosData}
+            mantra={metodo === "mantra" ? mantra : null}
+            nombre={nombre || "sigilo"}
+            textoInicial={intencion.trim()}
+            onChangeArte={setArte}
+          />
+          <div className="flex gap-3 justify-center">
+            <button className="gbtn" onClick={() => setPaso(2)}>
+              ← Atrás
+            </button>
+            <button className="gbtn on" onClick={guardar}>
               Guardar en la bóveda
             </button>
           </div>
-        </Card>
+        </div>
       )}
     </div>
   );
@@ -346,7 +306,7 @@ function Vault() {
                   <div className="rounded-lg max-h-40 overflow-hidden" dangerouslySetInnerHTML={{ __html: s.imagen }} />
                 )
               )}
-              {s.metodo === "mantra" && !oculto && s.nombre === "Sin nombre" && (
+              {s.metodo === "mantra" && !oculto && (
                 <p className="display text-xl text-[var(--oro)]">{generarMantra(s.intencionCifrada)}</p>
               )}
               <p className="text-xs text-[var(--texto2)]">

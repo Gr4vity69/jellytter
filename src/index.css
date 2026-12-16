@@ -137,3 +137,231 @@ a { color: var(--acento); }
 @media (prefers-reduced-motion: reduce) {
   .respira, .aparece, .sigilofull { animation: none; }
 }
+
+/* ---- taller de sigilos: tema gótico ---- */
+
+.goth {
+  background: #08050a;
+  border: 1px solid #3a0d16;
+  border-radius: 4px;
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.85), 0 0 0 4px #08050a, 0 0 0 5px #2a0b12;
+}
+.goth .input {
+  background: #120a0d;
+  border-color: #3a0d16;
+}
+.goth .input:focus {
+  border-color: #b3243a;
+  box-shadow: 0 0 0 3px rgba(179, 36, 58, 0.15);
+}
+.goth-title {
+  font-family: "Cormorant Garamond", serif;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #b3243a;
+  font-weight: 600;
+}
+.goth-sub { color: #7d6a72; }
+.gbtn {
+  border: 1px solid #3a0d16;
+  background: #120a0d;
+  color: #c9aeb4;
+  border-radius: 3px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.gbtn:hover { border-color: #b3243a; color: #e8d5d9; }
+.gbtn:active { transform: scale(0.97); }
+.gbtn.on {
+  border-color: #b3243a;
+  color: #ff6b7d;
+  background: rgba(179, 36, 58, 0.1);
+  box-shadow: 0 0 16px rgba(179, 36, 58, 0.2), inset 0 0 12px rgba(179, 36, 58, 0.08);
+}
+.gbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+.ornamento {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #5a1420;
+}
+.ornamento::before, .ornamento::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+}
+.ornamento::before { background: linear-gradient(90deg, transparent, #5a1420); }
+.ornamento::after { background: linear-gradient(90deg, #5a1420, transparent); }
+
+/* sello: el sigilo terminado brilla */
+.sellado { animation: brillo 2.2s ease-in-out infinite; }
+@keyframes brillo {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(179, 36, 58, 0.35)); }
+  50% { filter: drop-shadow(0 0 26px rgba(220, 40, 70, 0.8)); }
+}
+.sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 40%;
+  background: linear-gradient(105deg, transparent, rgba(255, 120, 140, 0.16), transparent);
+  animation: barrido 2.6s ease-in-out infinite;
+}
+@keyframes barrido {
+  0% { left: -45%; }
+  60%, 100% { left: 110%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sellado, .sheen::after { animation: none; }
+}
+
+/* ---- notch y menú pentagrama ---- */
+
+.notch {
+  position: relative;
+  width: 94px;
+  height: 38px;
+  border: 1px solid var(--borde);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(180deg, var(--superficie2), var(--superficie));
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+  z-index: 50;
+}
+.notch:hover, .notch.abierta {
+  border-color: var(--acento);
+  box-shadow: 0 -8px 34px rgba(167, 139, 250, 0.28);
+}
+
+.pitem {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.25s var(--jelly);
+  z-index: 2;
+}
+.pitem:hover {
+  border-color: var(--acento);
+  color: var(--texto);
+  box-shadow: 0 0 20px rgba(167, 139, 250, 0.35);
+  transform: scale(1.14);
+}
+.pitem:active { transform: scale(0.94); }
+.pitem.activo {
+  border-color: var(--gnosis);
+  color: var(--gnosis);
+  box-shadow: 0 0 14px rgba(94, 234, 212, 0.25);
+}
+.plabel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 5px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--texto2);
+  pointer-events: none;
+}
+
+.plineas path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: trazado 0.7s ease-out forwards;
+}
+@keyframes trazado {
+  to { stroke-dashoffset: 0; }
+}
+.rotar { animation: girar 50s linear infinite; }
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plineas path, .rotar { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ---- tiras de opciones estilo editor de historias ---- */
+
+.strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar { display: none; }
+.fchip {
+  flex: 0 0 auto;
+  border: 1px solid #3a0d16;
+  background: #120a0d;
+  color: #c9aeb4;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+  white-space: nowrap;
+}
+.fchip:hover { border-color: #b3243a; color: #e8d5d9; }
+.fchip.on {
+  border-color: #b3243a;
+  color: #ff6b7d;
+  background: rgba(179, 36, 58, 0.1);
+}
+.cchip {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #3a0d16;
+  cursor: pointer;
+  transition: transform 0.2s var(--jelly), border-color 0.2s, box-shadow 0.2s;
+}
+.cchip:hover { transform: scale(1.15); }
+.cchip.on {
+  border-color: #f2eef7;
+  box-shadow: 0 0 12px rgba(179, 36, 58, 0.5);
+}
+.slider-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: #7d6a72;
+}
+.slider-fila input {
+  flex: 1;
+  accent-color: #b3243a;
+}
+.slider-fila .mono {
+  width: 44px;
+  text-align: right;
+  color: #c9aeb4;
+}
