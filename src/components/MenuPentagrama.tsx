@@ -84,7 +84,7 @@ export default function MenuPentagrama() {
     <div className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center pointer-events-none">
       {abierto && (
         <div
-          className="fixed inset-0 z-40"
+          className="fixed inset-0 z-40 pointer-events-auto"
           style={{ background: "rgba(13,10,20,0.55)", backdropFilter: "blur(2px)" }}
           onClick={() => setAbierto(false)}
         />
