@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jellytter 🍮 — la red social más squishy</title>
+<style>
+  :root {
+    --bg: #0b0d17;
+    --card: rgba(255, 255, 255, 0.055);
+    --card-border: rgba(255, 255, 255, 0.09);
+    --text: #eef0ff;
+    --muted: #9aa0c3;
+    --accent: #a78bfa;
+    --accent2: #f472b6;
+    --like: #fb7185;
+    --rt: #34d399;
+    --jelly: cubic-bezier(0.25, 1.7, 0.35, 1);
+    --squishy: cubic-bezier(0.3, 2.2, 0.4, 0.9);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { display: none; }
+  body {
+    font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* ---- blobs de fondo ---- */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+    animation: blobfloat 14s ease-in-out infinite alternate;
+  }
+  .b1 { width: 45vmax; height: 45vmax; background: #6d28d9; top: -15vmax; left: -12vmax; }
+  .b2 { width: 38vmax; height: 38vmax; background: #be185d; bottom: -14vmax; right: -10vmax; animation-delay: -5s; }
+  .b3 { width: 30vmax; height: 30vmax; background: #0ea5e9; top: 40%; left: 55%; animation-delay: -9s; }
+  @keyframes blobfloat {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(6vmax, -5vmax) scale(1.25); }
+  }
+
+  .cursor-goo {
+    position: fixed;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff, var(--accent2));
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: 999;
+    mix-blend-mode: screen;
+    top: 0; left: 0;
+  }
+  @media (pointer: coarse) { .cursor-goo { display: none; } }
+
+  /* ---- topbar ---- */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: rgba(11, 13, 23, 0.65);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--card-border);
+  }
+  .logo {
+    font-weight: 900;
+    font-size: 1.45rem;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), #38bdf8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    cursor: pointer;
+    transform-origin: center bottom;
+    will-change: transform;
+    user-select: none;
+  }
+  .switch {
+    position: relative;
+    display: flex;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    padding: 4px;
+    cursor: pointer;
+  }
+  .switch .thumb {
+    position: absolute;
+    top: 4px; left: 4px;
+    width: calc(50% - 4px);
+    height: calc(100% - 8px);
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: transform 0.35s var(--jelly);
+    will-change: transform;
+  }
+  .switch.right .thumb { transform: translateX(100%) scaleX(1.25); }
+  .switch.right .thumb:not(:active) { animation: thumbsettle 0.3s 0.25s var(--jelly); }
+  @keyframes thumbsettle { to { transform: translateX(100%) scaleX(1); } }
+  .switch button {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 800;
+    padding: 7px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .switch button.on { color: #fff; }
+
+  /* ---- layout ---- */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 18px 14px 140px;
+    transform-origin: center top;
+    will-change: transform;
+  }
+
+  /* ---- compose ---- */
+  .compose {
+    display: flex;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 26px;
+    padding: 16px;
+    margin-bottom: 18px;
+    transition: box-shadow 0.35s var(--jelly), border-color 0.35s;
+  }
+  .compose:focus-within {
+    border-color: rgba(167, 139, 250, 0.7);
+    box-shadow: 0 0 0 4px rgba(167, 139, 250, 0.18), 0 8px 40px rgba(167, 139, 250, 0.12);
+  }
+  .avatar {
+    width: 46px; height: 46px;
+    min-width: 46px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 1.3rem;
+    cursor: pointer;
+    transition: transform 0.4s var(--jelly);
+  }
+  .avatar:hover { transform: rotate(-12deg) scale(1.15) skewX(-6deg); }
+  .compose textarea {
+    flex: 1;
+    background: none;
+    border: 0;
+    resize: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+    min-height: 52px;
+    outline: none;
+    padding-top: 10px;
+  }
+  .compose textarea::placeholder { color: var(--muted); }
+  .btn-post {
+    align-self: flex-end;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font: inherit;
+    font-weight: 900;
+    font-size: 0.95rem;
+    color: #fff;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    cursor: pointer;
+    transition: transform 0.25s var(--jelly), filter 0.2s;
+    will-change: transform;
+  }
+  .btn-post:hover { filter: brightness(1.15) saturate(1.2); }
+  .btn-post:active { transform: scale(0.82, 0.68); }
+  .btn-post.boing { animation: boing 0.5s var(--squishy); }
+  @keyframes boing {
+    0% { transform: scale(1, 1); }
+    30% { transform: scale(1.35, 0.6); }
+    60% { transform: scale(0.8, 1.25); }
+    80% { transform: scale(1.1, 0.92); }
+    100% { transform: scale(1, 1); }
+  }
+
+  /* ---- tweet ---- */
+  .tweet {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 26px;
+    padding: 16px 16px 10px;
+    margin-bottom: 16px;
+    will-change: transform;
+    transform-origin: center center;
+  }
+  .tweet-inner {
+    transition: background 0.25s, border-radius 0.5s var(--jelly);
+  }
+  .tweet-inner:hover { border-radius: 34px; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .who { line-height: 1.25; }
+  .who .name { font-weight: 800; }
+  .who .handle { color: var(--muted); font-size: 0.85rem; }
+  .time { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
+  .txt {
+    margin: 10px 2px 12px 58px;
+    font-size: 1.02rem;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+  .txt .hl { color: var(--accent); font-weight: 700; }
+  .actions {
+    display: flex;
+    gap: 6px;
+    margin-left: 46px;
+  }
+  .action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.3s var(--jelly), background 0.2s, color 0.2s;
+    will-change: transform;
+  }
+  .action:hover { background: rgba(255, 255, 255, 0.08); }
+  .action:active { transform: scale(0.78, 0.65); }
+  .action .ico { font-size: 1.05rem; display: inline-block; }
+  .action.liked { color: var(--like); }
+  .action.liked .ico { animation: heartpop 0.55s var(--squishy); }
+  @keyframes heartpop {
+    0% { transform: scale(0.4); }
+    45% { transform: scale(1.7, 0.7); }
+    70% { transform: scale(0.8, 1.4); }
+    100% { transform: scale(1); }
+  }
+  .action.rtd { color: var(--rt); }
+  .action.rtd .ico { animation: spinny 0.6s var(--jelly); }
+  @keyframes spinny {
+    from { transform: rotate(0) scale(0.6); }
+    60% { transform: rotate(220deg) scale(1.5); }
+    to { transform: rotate(360deg) scale(1); }
+  }
+  .count-bump { display: inline-block; }
+  .count-bump.bump { animation: bump 0.4s var(--squishy); }
+  @keyframes bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.6, 0.8); }
+    70% { transform: scale(0.85, 1.2); }
+    100% { transform: scale(1); }
+  }
+  .spark {
+    position: fixed;
+    pointer-events: none;
+    z-index: 200;
+    font-size: 0.9rem;
+    will-change: transform, opacity;
+  }
+
+  /* ---- tabbar ---- */
+  #tabbar {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    z-index: 60;
+    display: flex;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 999px;
+    background: rgba(17, 19, 32, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--card-border);
+    box-shadow: 0 12px 50px rgba(0, 0, 0, 0.55);
+  }
+  #tabbar .glow {
+    position: absolute;
+    top: 8px; left: 8px;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    opacity: 0.9;
+    transition: transform 0.45s var(--jelly);
+    will-change: transform;
+    z-index: 0;
+  }
+  .tab {
+    position: relative;
+    z-index: 1;
+    width: 52px; height: 52px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    font-size: 1.35rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: transform 0.3s var(--jelly);
+    will-change: transform;
+  }
+  .tab:active { transform: scale(0.72, 0.62); }
+  .tab.wob { animation: wob 0.5s var(--squishy); }
+  @keyframes wob {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.45, 0.65); }
+    65% { transform: scale(0.8, 1.3); }
+    100% { transform: scale(1); }
+  }
+
+  body.wobble main { animation: pagewob 0.6s var(--squishy); }
+  @keyframes pagewob {
+    0% { transform: scale(1, 1); }
+    25% { transform: scale(1.04, 0.93); }
+    55% { transform: scale(0.96, 1.05); }
+    80% { transform: scale(1.015, 0.99); }
+    100% { transform: scale(1, 1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blob, .cursor-goo { animation: none; display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="cursor-goo" id="goo"></div>
+
+  <header>
+    <div class="logo" id="logo" title="haz click, confía">🍮 Jellytter</div>
+    <div class="switch" id="switch">
+      <div class="thumb"></div>
+      <button class="on" data-tab="0">Para ti</button>
+      <button data-tab="1">Siguiendo</button>
+    </div>
+  </header>
+
+  <main id="feedwrap">
+    <div class="compose">
+      <div class="avatar" style="background:linear-gradient(135deg,#38bdf8,#a78bfa)">🫵</div>
+      <textarea id="composebox" placeholder="¿Qué se está squisheando?"></textarea>
+      <button class="btn-post" id="postbtn">Publicar</button>
+    </div>
+    <div id="feed"></div>
+  </main>
+
+  <nav id="tabbar">
+    <div class="glow" id="glow"></div>
+    <button class="tab" data-i="0">🏠</button>
+    <button class="tab" data-i="1">🔍</button>
+    <button class="tab" data-i="2">➕</button>
+    <button class="tab" data-i="3">🔔</button>
+    <button class="tab" data-i="4">👤</button>
+  </nav>
+
+<script>
+(() => {
+  "use strict";
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  /* ================= datos ================= */
+  const SEED = [
+    { name: "Capi", handle: "@capi_dev", emoji: "🐙", grad: "linear-gradient(135deg,#f97316,#facc15)",
+      text: "mi código funciona y no sé por qué. mi código no funciona y no sé por qué. <span class='hl'>balance emocional</span>", likes: 4200, rt: 312, rep: 89, time: "2h" },
+    { name: "Luna", handle: "@luna.png", emoji: "🌙", grad: "linear-gradient(135deg,#a78bfa,#f472b6)",
+      text: "el CSS es mi terapeuta: cada vez que le explico mis problemas me <span class='hl'>centra</span>", likes: 12400, rt: 2100, rep: 340, time: "4h" },
+    { name: "Junior Senior", handle: "@jr_senior", emoji: "🐣", grad: "linear-gradient(135deg,#34d399,#38bdf8)",
+      text: "RH: ¿cuántos años de experiencia tenés en React?<br>yo: desde que los hooks eran <span class='hl'>ilegales</span>", likes: 8900, rt: 760, rep: 122, time: "5h" },
+    { name: "Gato Quant", handle: "@gatoquant", emoji: "🐈", grad: "linear-gradient(135deg,#f472b6,#fb923c)",
+      text: "apagué el wifi 20 minutos y resolví el bug de 3 semanas. <span class='hl'>la nube me debía una</span>", likes: 23100, rt: 4300, rep: 501, time: "7h" },
+    { name: "PM Sin Culpa", handle: "@pm_sin_culpa", emoji: "📊", grad: "linear-gradient(135deg,#38bdf8,#818cf8)",
+      text: "como PM solo hago dos cosas: poner “quick win” en los slides y mover jiras a <span class='hl'>En revisión</span> los viernes a las 17:59", likes: 5600, rt: 890, rep: 233, time: "9h" },
+    { name: "UXponente", handle: "@uxponente", emoji: "🎨", grad: "linear-gradient(135deg,#fb7185,#facc15)",
+      text: "el usuario no quiere features. el usuario quiere que el botón haga <span class='hl'>*squish*</span>", likes: 18700, rt: 3200, rep: 410, time: "11h" },
+    { name: "Postgres Papi", handle: "@postgres_papi", emoji: "🐘", grad: "linear-gradient(135deg,#34d399,#a3e635)",
+      text: "SELECT * FROM nostalgia WHERE year = 2007; <span class='hl'>-- cuando los sitios cargaban y eran feos a propósito</span>", likes: 9800, rt: 1450, rep: 178, time: "13h" },
+    { name: "Flexbox Fan", handle: "@flexbox_fan", emoji: "⚡", grad: "linear-gradient(135deg,#facc15,#fb923c)",
+      text: "centrar un div verticalmente: fácil.<br>explicar por qué lo centré: <span class='hl'>imposible</span>", likes: 15200, rt: 2600, rep: 295, time: "16h" },
+    { name: "Null Pointer", handle: "@null_pointer", emoji: "👻", grad: "linear-gradient(135deg,#818cf8,#38bdf8)",
+      text: "soñé que estaba en producción un viernes.<br>desperté y <span class='hl'>lo estaba</span>. based on a true story", likes: 27400, rt: 5100, rep: 640, time: "18h" },
+    { name: "QA de Verdad", handle: "@qa_de_verdad", emoji: "🐛", grad: "linear-gradient(135deg,#f97316,#f472b6)",
+      text: "no es un bug, es una feature con <span class='hl'>physics engine</span> propio", likes: 6700, rt: 1100, rep: 154, time: "21h" },
+  ];
+
+  const fmt = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+  const pick = i => SEED[i % SEED.length];
+
+  /* ================= render ================= */
+  const feed = document.getElementById("feed");
+  const io = new IntersectionObserver(es => es.forEach(e => { e.target._active = e.isIntersecting; }), { rootMargin: "300px" });
+  let cardCount = 0;
+
+  function makeTweet(data, isNew) {
+    const el = document.createElement("article");
+    el.className = "tweet";
+    el.innerHTML = `
+      <div class="tweet-inner">
+        <div class="head">
+          <div class="avatar" style="background:${data.grad}">${data.emoji}</div>
+          <div class="who">
+            <div class="name">${data.name}</div>
+            <div class="handle">${data.handle}</div>
+          </div>
+          <div class="time">${data.time}</div>
+        </div>
+        <div class="txt">${data.text}</div>
+        <div class="actions">
+          <button class="action" data-k="rep"><span class="ico">💬</span><span class="count-bump">${fmt(data.rep)}</span></button>
+          <button class="action" data-k="rt"><span class="ico">🔁</span><span class="count-bump">${fmt(data.rt)}</span></button>
+          <button class="action" data-k="like"><span class="ico">🤍</span><span class="count-bump">${fmt(data.likes)}</span></button>
+          <button class="action" data-k="views"><span class="ico">📊</span><span class="count-bump">${fmt(data.likes * 7 + 13)}</span></button>
+        </div>
+      </div>`;
+    if (isNew) {
+      el.querySelector(".tweet-inner").animate(
+        [{ transform: "translateY(60px) scale(0.7,0.5)", opacity: 0 },
+         { transform: "translateY(-14px) scale(1.06,0.94)", opacity: 1, offset: 0.65 },
+         { transform: "translateY(0) scale(1,1)", opacity: 1 }],
+        { duration: 600, easing: "cubic-bezier(0.25,1.6,0.35,1)" });
+    }
+    wireActions(el, data);
+    cardCount++;
+    io.observe(el);
+    return el;
+  }
+
+  function wireActions(el, data) {
+    const counts = { rep: data.rep, rt: data.rt, like: data.likes };
+    el.querySelectorAll(".action").forEach(btn => {
+      btn.addEventListener("click", e => {
+        const k = btn.dataset.k;
+        const bump = btn.querySelector(".count-bump");
+        bump.classList.remove("bump"); void bump.offsetWidth; bump.classList.add("bump");
+        if (k === "like") {
+          const on = btn.classList.toggle("liked");
+          btn.querySelector(".ico").textContent = on ? "❤️" : "🤍";
+          counts.like += on ? 1 : -1;
+          bump.textContent = fmt(counts.like);
+          if (on) burst(e.clientX, e.clientY);
+        } else if (k === "rt") {
+          const on = btn.classList.toggle("rtd");
+          counts.rt += on ? 1 : -1;
+          bump.textContent = fmt(counts.rt);
+          if (on) burst(e.clientX, e.clientY, "💚");
+        } else {
+          btn.querySelector(".ico").animate(
+            [{ transform: "scale(1)" }, { transform: "scale(1.6,0.7)" }, { transform: "scale(0.85,1.25)" }, { transform: "scale(1)" }],
+            { duration: 400, easing: "cubic-bezier(0.3,2.2,0.4,0.9)" });
+        }
+      });
+    });
+  }
+
+  function burst(x, y, emo) {
+    const chars = emo ? [emo, "✨", "💚"] : ["❤️", "✨", "💫", "🔥"];
+    for (let i = 0; i < 7; i++) {
+      const s = document.createElement("span");
+      s.className = "spark";
+      s.textContent = chars[i % chars.length];
+      s.style.left = x + "px"; s.style.top = y + "px";
+      document.body.appendChild(s);
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 40 + Math.random() * 60;
+      s.animate([
+        { transform: "translate(-50%,-50%) scale(0.4)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist - 30}px)) scale(${1.4}) rotate(${(Math.random() - 0.5) * 180}deg)`, opacity: 0 }
+      ], { duration: 650 + Math.random() * 300, easing: "cubic-bezier(0.2,0.8,0.3,1)" }).onfinish = () => s.remove();
+    }
+  }
+
+  function appendMore(n, isNew) {
+    for (let i = 0; i < n; i++) feed.appendChild(makeTweet(pick(cardCount), isNew));
+  }
+  appendMore(8, false);
+
+  /* ================= física del scroll ================= */
+  class Spring {
+    constructor(k, d) { this.x = 0; this.v = 0; this.k = k; this.d = d; }
+    update(target, dt) {
+      this.v += (-this.k * (this.x - target) - this.d * this.v) * dt;
+      this.x += this.v * dt;
+      return this.x;
+    }
+  }
+
+  const wrap = document.getElementById("feedwrap");
+  const logo = document.getElementById("logo");
+  const goo = document.getElementById("goo");
+
+  let springs = [];
+  function attachSpring(el) {
+    const s = new Spring(260 + Math.random() * 160, 11 + Math.random() * 4);
+    springs.push({ el, s });
+  }
+  const observeNew = new MutationObserver(muts => muts.forEach(m =>
+    m.addedNodes.forEach(n => { if (n.classList && n.classList.contains("tweet")) attachSpring(n); })));
+  observeNew.observe(feed, { childList: true });
+  feed.querySelectorAll(".tweet").forEach(attachSpring);
+
+  let prevY = window.scrollY, rawV = 0, target = 0;
+  let pull = 0, pullV = 0;
+  let mx = innerWidth / 2, my = innerHeight / 2, cx = mx, cy = my, pvx = 0, pvy = 0;
+  addEventListener("mousemove", e => { mx = e.clientX; my = e.clientY; });
+
+  addEventListener("wheel", e => {
+    const atTop = window.scrollY <= 0;
+    const atBottom = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    if ((atTop && e.deltaY < 0) || (atBottom && e.deltaY > 0)) {
+      e.preventDefault();
+      pull = clamp(pull + e.deltaY * 0.5, -160, 160);
+    }
+  }, { passive: false });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = clamp((now - last) / 1000, 0.001, 1 / 30);
+    last = now;
+
+    if (!reduceMotion) {
+      const y = window.scrollY;
+      rawV = y - prevY; prevY = y;
+      target += (clamp(rawV * 0.006, -0.3, 0.3) - target) * 0.18;
+
+      for (const { el, s } of springs) {
+        if (el._active === false) continue;
+        const x = s.update(target, dt);
+        const st = `scale(${(1 - Math.abs(x) * 0.65).toFixed(4)}, ${(1 + x).toFixed(4)}) skewY(${(x * 5).toFixed(2)}deg)`;
+        el.style.transform = st;
+      }
+
+      const k = 420, d = 22;
+      pullV += (-k * pull - d * pullV) * dt;
+      pull += pullV * dt;
+      const p = pull / 160;
+      wrap.style.transform = `translateY(${pull.toFixed(2)}px) scale(${(1 - Math.abs(p) * 0.08).toFixed(4)}, ${(1 + Math.abs(p) * 0.04).toFixed(4)})`;
+
+      const ls = clamp(Math.abs(target) * 2.2, 0, 0.5);
+      logo.style.transform = `scale(${(1 - ls * 0.5).toFixed(3)}, ${(1 + ls).toFixed(3)})`;
+
+      const dx = mx - cx, dy = my - cy;
+      cx += dx * 0.22; cy += dy * 0.22;
+      pvx += (dx - pvx) * 0.1; pvy += (dy - pvy) * 0.1;
+      const sp = clamp(Math.abs(pvx) + Math.abs(pvy), 0, 40) / 40;
+      goo.style.transform = `translate(${(cx - 13).toFixed(1)}px, ${(cy - 13).toFixed(1)}px) scale(${(1 + sp * 0.9).toFixed(3)}, ${(1 - sp * 0.4).toFixed(3)})`;
+    }
+
+    if (innerHeight + window.scrollY >= document.documentElement.scrollHeight - 700) appendMore(4, true);
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ================= interacciones ================= */
+  const postBtn = document.getElementById("postbtn");
+  const box = document.getElementById("composebox");
+  postBtn.addEventListener("click", () => {
+    postBtn.classList.remove("boing"); void postBtn.offsetWidth; postBtn.classList.add("boing");
+    const text = box.value.trim();
+    if (!text) { box.animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "translateX(0)" }], { duration: 300 }); return; }
+    const me = { name: "Tú", handle: "@vos_mismo", emoji: "🫵", grad: "linear-gradient(135deg,#38bdf8,#a78bfa)", text, likes: 1, rt: 0, rep: 0, time: "ahora" };
+    feed.prepend(makeTweet(me, true));
+    attachSpring(feed.firstElementChild);
+    box.value = "";
+    burst(innerWidth / 2, 180);
+  });
+
+  const sw = document.getElementById("switch");
+  sw.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    sw.classList.toggle("right", b.dataset.tab === "1");
+    sw.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    feed.animate([{ transform: "scale(1,1)" }, { transform: "scale(1.06,0.9)", offset: 0.4 }, { transform: "scale(1,1)" }], { duration: 450, easing: "cubic-bezier(0.3,2.2,0.4,0.9)" });
+  }));
+
+  const glow = document.getElementById("glow");
+  const tabs = [...document.querySelectorAll(".tab")];
+  tabs.forEach(t => t.addEventListener("click", () => {
+    t.classList.remove("wob"); void t.offsetWidth; t.classList.add("wob");
+    glow.style.transform = `translateX(${t.dataset.i * 56}px)`;
+    if (t.dataset.i === "2") {
+      box.focus();
+      document.querySelector(".compose").animate(
+        [{ transform: "scale(1,1)" }, { transform: "scale(1.04,0.94)" }, { transform: "scale(1,1)" }],
+        { duration: 400, easing: "cubic-bezier(0.3,2.2,0.4,0.9)" });
+    }
+  }));
+
+  logo.addEventListener("click", () => {
+    document.body.classList.remove("wobble"); void document.body.offsetWidth; document.body.classList.add("wobble");
+  });
+})();
+</script>
+</body>
+</html>

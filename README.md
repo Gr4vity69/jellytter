@@ -1,23 +1,47 @@
-# 🍮 Jellytter
+# PSICONAUTA
 
-Demo de una red social "jelly": un feed tipo Twitter con exceso de animaciones pero sensación ultra responsive.
+Equipo de campo para la práctica de magia del caos: temporizador de gnosis con audio sintetizado, creador y bóveda de sigilos, bitácora mágica y diario de sueños, y un tutor guiado que presenta el camino por niveles con criterios de avance verificables.
 
-## Cómo probarla
+**Local primero.** Sin cuentas, sin nube, sin analytics: todo persiste en tu navegador (localStorage). El audio se sintetiza en tiempo real con Web Audio API, sin archivos externos.
 
-Es un solo archivo autocontenido, sin dependencias ni build:
+## Uso
 
-1. Descarga `index.html` (botón *Code → Download ZIP*, o ábrelo y guárdalo).
-2. Ábrelo con doble click en tu navegador.
+La app se despliega sola a GitHub Pages con cada push a `main` (requiere activar Pages con fuente "GitHub Actions" en *Settings → Pages*).
 
-También puedes servirlo localmente: `python3 -m http.server` y abrir `http://localhost:8000`.
+Para correrla en local:
 
-## Qué tiene
+```bash
+npm install
+npm run dev      # desarrollo
+npm run build    # producción en dist/
+```
 
-- **Squash & stretch por velocidad de scroll**: cada tweet cuelga de un resorte físico propio (rigidez aleatoria por tarjeta) que lo estira y aplasta según qué tan rápido te deslizas, con un toque de `skewY`.
-- **Overscroll elástico**: al llegar al tope o al fondo y seguir haciendo scroll, el feed se estira como banda y rebota de vuelta.
-- **Feed infinito**: al acercarte al final aparecen más posts con animación de rebote.
-- **Likes** ❤️ con explosión de partículas, retweets que giran y contadores con "bump" squishy.
-- **Logo que se estira** con la velocidad del scroll, switch "Para ti / Siguiendo" con thumb elástico, tab bar flotante con glow deslizante, cursor "goo" que se estira con la velocidad del mouse.
-- **Publicar**: escribe algo y presiona *Publicar* para ver tu post entrar con boing y confetti.
-- **Easter egg**: haz click en el logo 🍮.
-- Respeta `prefers-reduced-motion`.
+## Estructura
+
+```
+src/
+  app/            router, layout, onboarding
+  modules/
+    camino/       tutor guiado: 23 niveles, 5 rangos
+    gnosis/       temporizador, audio (ruidos + binaurales), respiración
+    sigilos/      creador multi-método, bóveda, ritual de carga
+    bitacora/     entradas: sueños, prácticas, libres; temas recurrentes
+    home/         pantalla "hoy"
+  components/     UI compartida (anillo, cronómetro, modo ritual)
+  data/           contenido de las lecciones y criterios
+  lib/            motor de audio, generadores de sigilos
+  state/          reducer + persistencia (psiconauta.state.v1)
+```
+
+## Estado del proyecto
+
+- **Fases 1-3** del roadmap: columna vertebral, audio + bitácora, sigilos con ritual de carga.
+- **Pendiente** (fases 4-5): PWA offline, runner de rituales genérico, visualizador de círculo, trainer de imagen residual del nivel 3, gráficos de progreso, onboarding avanzado.
+
+## Nota
+
+Esto es tecnología de tu propia mente. Si algo te desestabiliza: profesional de salud mental. La app es herramienta, no terapeuta.
+
+---
+
+La demo anterior (`demo/`) sigue disponible: era el experimento de UI jelly que dio origen a este repo.
