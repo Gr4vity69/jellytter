@@ -28,6 +28,7 @@ interface ElemTexto {
   tam: number;
   x: number;
   y: number;
+  z: number;
 }
 
 type Seleccion = { tipo: "sigilo" } | { tipo: "texto"; id: string } | null;
@@ -78,11 +79,11 @@ export default function EditorImpresion({
   const [params, setParams] = useState<ParamsTinta>(PARAMS_DEFAULT);
   const [elems, setElems] = useState<ElemTexto[]>(() =>
     textoInicial
-      ? [{ id: uid(), texto: textoInicial, fuente: "cormorant", css: FUENTES[0].css, color: "#c9b8a6", tam: 34, x: W / 2, y: 1230 }]
+      ? [{ id: uid(), texto: textoInicial, fuente: "cormorant", css: FUENTES[0].css, color: "#c9b8a6", tam: 34, x: W / 2, y: 1230, z: 1 }]
       : []
   );
   const [sel, setSel] = useState<Seleccion>(null);
-  const [sigilo, setSigilo] = useState({ x: W / 2, y: 470, escala: 1 });
+  const [sigilo, setSigilo] = useState({ x: W / 2, y: 470, escala: 1, z: 0 });
   const previewRef = useRef<HTMLDivElement>(null);
   const [esc, setEsc] = useState(0.35);
   const arrastre = useRef<{ tipo: "sigilo" | "texto"; id: string; dx: number; dy: number } | null>(null);
@@ -144,6 +145,7 @@ export default function EditorImpresion({
       tam: 34,
       x: W / 2,
       y: H / 2,
+      z: Math.max(sigilo.z, ...elems.map((e) => e.z), 0) + 1,
     };
     setElems((ts) => [...ts, el]);
     setSel({ tipo: "texto", id: el.id });
@@ -153,6 +155,30 @@ export default function EditorImpresion({
     setElems((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
 
   const selTexto = sel?.tipo === "texto" ? elems.find((t) => t.id === sel.id) : undefined;
+
+  type Capa = { tipo: "sigilo"; z: number } | { tipo: "texto"; z: number; el: ElemTexto };
+  const capas = useMemo<Capa[]>(
+    () =>
+      [{ tipo: "sigilo" as const, z: sigilo.z }, ...elems.map((el) => ({ tipo: "texto" as const, z: el.z, el }))].sort(
+        (a, b) => a.z - b.z
+      ),
+    [elems, sigilo.z]
+  );
+
+  const reordenar = (dir: "subir" | "bajar" | "frente" | "fondo") => {
+    const plano = capas.map((c) => (c.tipo === "sigilo" ? { tipo: "sigilo" as const, id: "" } : { tipo: "texto" as const, id: c.el.id }));
+    const i = plano.findIndex((c) => (sel?.tipo === "sigilo" ? c.tipo === "sigilo" : sel?.tipo === "texto" && c.id === sel.id));
+    if (i < 0) return;
+    const j =
+      dir === "subir" ? Math.min(plano.length - 1, i + 1) : dir === "bajar" ? Math.max(0, i - 1) : dir === "frente" ? plano.length - 1 : 0;
+    if (i === j) return;
+    const [c] = plano.splice(i, 1);
+    plano.splice(j, 0, c);
+    plano.forEach((c2, k) => {
+      if (c2.tipo === "sigilo") setSigilo((s) => ({ ...s, z: k }));
+      else setElems((ts) => ts.map((t) => (t.id === c2.id ? { ...t, z: k } : t)));
+    });
+  };
 
   const exportar = async () => {
     await document.fonts.ready;
@@ -173,28 +199,30 @@ export default function EditorImpresion({
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
-    if (sigiloSrc) {
-      const img = new Image();
-      await new Promise<void>((res) => {
-        img.onload = () => res();
-        img.src = sigiloSrc;
-      });
-      const dw = 800 * sigilo.escala;
-      ctx.drawImage(img, sigilo.x - dw / 2, sigilo.y - dw / 2, dw, dw);
-    } else if (mantra) {
-      ctx.fillStyle = params.color;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = `600 ${Math.round(110 * sigilo.escala)}px "Cormorant Garamond", serif`;
-      ctx.fillText(mantra, sigilo.x, sigilo.y);
-    }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const t of elems) {
-      ctx.fillStyle = t.color;
-      ctx.font = `${t.tam}px ${t.css}`;
-      const lineas = t.texto.split("\n");
-      lineas.forEach((l, i) => ctx.fillText(l, t.x, t.y + (i - (lineas.length - 1) / 2) * t.tam * 1.25));
+    for (const capa of capas) {
+      if (capa.tipo === "sigilo") {
+        if (sigiloSrc) {
+          const img = new Image();
+          await new Promise<void>((res) => {
+            img.onload = () => res();
+            img.src = sigiloSrc;
+          });
+          const dw = 800 * sigilo.escala;
+          ctx.drawImage(img, sigilo.x - dw / 2, sigilo.y - dw / 2, dw, dw);
+        } else if (mantra) {
+          ctx.fillStyle = params.color;
+          ctx.font = `600 ${Math.round(110 * sigilo.escala)}px "Cormorant Garamond", serif`;
+          ctx.fillText(mantra, sigilo.x, sigilo.y);
+        }
+      } else {
+        const t = capa.el;
+        ctx.fillStyle = t.color;
+        ctx.font = `${t.tam}px ${t.css}`;
+        const lineas = t.texto.split("\n");
+        lineas.forEach((l, i) => ctx.fillText(l, t.x, t.y + (i - (lineas.length - 1) / 2) * t.tam * 1.25));
+      }
     }
     const a = document.createElement("a");
     a.download = `${nombre.replace(/[^\w\- ]/g, "").trim() || "sigilo"}.png`;
@@ -233,6 +261,7 @@ export default function EditorImpresion({
               top: sigilo.y * esc,
               width: 800 * sigilo.escala * esc,
               transform: "translate(-50%,-50%)",
+              zIndex: sigilo.z,
               ...(sel?.tipo === "sigilo" ? { outline: "1.5px dashed rgba(179,36,58,.85)", outlineOffset: 4 } : {}),
             }}
             onPointerDown={(e) => onDownElem(e, "sigilo")}
@@ -250,6 +279,7 @@ export default function EditorImpresion({
               fontWeight: 600,
               fontSize: 110 * sigilo.escala * esc,
               color: params.color,
+              zIndex: sigilo.z,
               ...(sel?.tipo === "sigilo" ? { outline: "1.5px dashed rgba(179,36,58,.85)", outlineOffset: 8 } : {}),
             }}
             onPointerDown={(e) => onDownElem(e, "sigilo")}
@@ -273,6 +303,7 @@ export default function EditorImpresion({
               color: t.color,
               textAlign: "center",
               lineHeight: 1.25,
+              zIndex: t.z,
               ...(sel?.tipo === "texto" && sel.id === t.id
                 ? { outline: "1.5px dashed rgba(179,36,58,.85)", outlineOffset: 6 }
                 : {}),
@@ -309,6 +340,12 @@ export default function EditorImpresion({
         {sel?.tipo === "sigilo" && haySigilo && (
           <div className="grid gap-3 p-3 rounded border" style={{ borderColor: "#3a0d16", background: "#120a0d" }}>
             <p className="text-xs goth-sub">el sigilo · arrastralo en la vista previa</p>
+            <div className="strip">
+              <button className="fchip" onClick={() => reordenar("frente")}>⤒ al frente</button>
+              <button className="fchip" onClick={() => reordenar("subir")}>↑ subir</button>
+              <button className="fchip" onClick={() => reordenar("bajar")}>↓ bajar</button>
+              <button className="fchip" onClick={() => reordenar("fondo")}>⤓ al fondo</button>
+            </div>
             <div className="strip">
               {COLORES_TINTA.map((c) => (
                 <button
@@ -354,6 +391,12 @@ export default function EditorImpresion({
               ))}
             </div>
             <Slider etiqueta="tamaño" valor={selTexto.tam} min={14} max={120} paso={1} onChange={(v) => patchElem(selTexto.id, { tam: v })} formato={(v) => `${Math.round(v)}`} />
+            <div className="strip">
+              <button className="fchip" onClick={() => reordenar("frente")}>⤒ al frente</button>
+              <button className="fchip" onClick={() => reordenar("subir")}>↑ subir</button>
+              <button className="fchip" onClick={() => reordenar("bajar")}>↓ bajar</button>
+              <button className="fchip" onClick={() => reordenar("fondo")}>⤓ al fondo</button>
+            </div>
             <div className="flex gap-2">
               <button className="gbtn" onClick={() => { setElems((ts) => ts.filter((t) => t.id !== selTexto.id)); setSel(null); }}>
                 ✕ Eliminar texto
